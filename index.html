@@ -1,0 +1,689 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Last ₹100</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jacquarda+Bastarda+9&family=JetBrains+Mono:wght@400;700&family=Mona+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --parchment: #FEFAE7;
+    --stone: #E6E3D7;
+    --ink: #1C1C1C;
+    --muted: #605F59;
+    --charcoal: #0E0E0E;
+    --brass: #C9A771;
+    --pink: #EE67D1;
+    --pink-foot: #B4459C;
+    --plum: #390038;
+    --coral: #F0776E;
+    --teal: #5CC0B6;
+    --receipt: #FBFBFC;
+    --receipt-line: #E6E8EC;
+    --font-display: "Jacquarda Bastarda 9", Georgia, serif;
+    --font-body: "Mona Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    padding: 16px;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background: var(--parchment);
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: 17px;
+    line-height: 1.5;
+  }
+
+  header h1 {
+    margin: 0 0 20px;
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: 36px;
+    line-height: 0.95;
+  }
+
+  main {
+    flex: 1;
+    width: min(100%, 640px);
+    margin: 0 auto;
+  }
+
+  footer {
+    width: min(100%, 640px);
+    margin: 24px auto 0;
+    font-size: 14px;
+    color: var(--muted);
+  }
+
+  h2 {
+    margin: 0 0 12px;
+    font-size: 24px;
+    line-height: 1.2;
+  }
+
+  button, input { font: inherit; }
+
+  button { cursor: pointer; }
+  button:disabled, input:disabled { cursor: not-allowed; }
+
+  button:focus-visible,
+  input:focus-visible {
+    outline: 3px solid var(--pink-foot);
+    outline-offset: 2px;
+  }
+
+  .key {
+    min-height: 44px;
+    padding: 10px 18px;
+    border: 0;
+    border-radius: 6px;
+    font-family: var(--font-mono);
+    font-weight: 700;
+    font-size: 14px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .key-pink {
+    background: var(--pink);
+    color: var(--plum);
+    box-shadow: 0 4px 0 var(--pink-foot);
+  }
+
+  .key-pink:active:not(:disabled) {
+    transform: translateY(4px);
+    box-shadow: none;
+  }
+
+  .key-pink:disabled {
+    opacity: 0.6;
+  }
+
+  .promise { margin: 0 0 20px; max-width: 28ch; }
+
+  .hint { margin: 16px 0 0; color: var(--muted); font-size: 15px; }
+
+  .load-status { margin: 16px 0 0; color: var(--muted); font-size: 15px; }
+  .load-status.error { color: var(--ink); font-weight: 600; max-width: 44ch; }
+  .load-status:empty { display: none; }
+  .retry-btn { margin-top: 12px; }
+
+  .hud {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+    font-family: var(--font-mono);
+    font-size: 14px;
+  }
+
+  .hud-day { flex: 1; }
+
+  .hud-cash {
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+  }
+
+  .timer {
+    min-width: 48px;
+    padding: 4px 8px;
+    border: 2px solid var(--ink);
+    border-radius: 6px;
+    text-align: center;
+    font-weight: 700;
+    font-size: 18px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .timer.urgent {
+    border-color: var(--coral);
+    background: rgba(240, 119, 110, 0.18);
+    animation: pulse 0.8s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.08); }
+  }
+
+  .feedback {
+    min-height: 1.5em;
+    margin: 0 0 16px;
+    font-weight: 600;
+  }
+
+  .receipt {
+    margin: 0 0 24px;
+    padding: 16px;
+    background: var(--receipt);
+    border: 1px solid var(--receipt-line);
+    border-radius: 8px;
+    box-shadow: 0 20px 40px -24px rgba(28, 28, 28, 0.45);
+  }
+
+  .receipt-title {
+    margin: 0 0 8px;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .receipt-rows {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-family: var(--font-mono);
+    font-size: 14px;
+  }
+
+  .receipt-rows li {
+    display: flex;
+    gap: 8px;
+    padding: 8px 0;
+    border-bottom: 1px dashed var(--receipt-line);
+  }
+
+  .receipt-rows .row-main { flex: 1; }
+  .receipt-rows .row-stamp { color: var(--muted); }
+  .receipt-rows .row-cost { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+  .receipt-empty {
+    padding: 8px 0;
+    color: var(--muted);
+  }
+
+  .receipt-total {
+    display: flex;
+    justify-content: space-between;
+    margin: 12px 0 0;
+    font-family: var(--font-mono);
+    font-weight: 700;
+    font-size: 15px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .answer-form { margin: 0; }
+
+  .answer-form label {
+    display: block;
+    margin-bottom: 6px;
+    font-weight: 600;
+    font-size: 15px;
+  }
+
+  .answer-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+  }
+
+  .answer-row input {
+    flex: 1;
+    min-width: 0;
+    min-height: 48px;
+    padding: 10px 12px;
+    border: 2px solid var(--ink);
+    border-radius: 6px;
+    background: var(--receipt);
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 18px;
+  }
+
+  .answer-row input.shake {
+    animation: shake 0.3s ease;
+  }
+
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-6px); }
+    75% { transform: translateX(6px); }
+  }
+
+  .end-title {
+    font-family: var(--font-display);
+    font-size: 56px;
+    line-height: 0.95;
+  }
+
+  .end-sub { margin: 0 0 20px; max-width: 32ch; }
+
+  @media (max-width: 600px) {
+    header h1 { font-size: 30px; }
+    .end-title { font-size: 40px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .timer.urgent, .answer-row input.shake { animation: none; }
+    .key-pink:active:not(:disabled) { transform: none; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Last ₹100</h1>
+</header>
+
+<main>
+  <section id="screen-start" aria-label="Start">
+    <p class="promise">Seven days. ₹2,000. Think cheaper than you panic.</p>
+    <button id="start-btn" class="key key-pink" type="button" disabled>START</button>
+    <p class="hint">Each day brings one money problem. Type one way to solve it, then press Enter. Resourceful answers cost less.</p>
+    <p id="load-status" class="load-status" role="status" aria-live="polite">Loading answers.</p>
+    <button id="retry-btn" class="key key-pink retry-btn" type="button" hidden>RETRY</button>
+  </section>
+
+  <section id="screen-play" aria-label="Play" hidden>
+    <div class="hud">
+      <span id="day-label" class="hud-day"></span>
+      <span id="cash-label" class="hud-cash" aria-label="Cash left"></span>
+      <span id="timer" class="timer" role="timer" aria-label="Seconds left"></span>
+    </div>
+    <h2 id="prompt"></h2>
+    <p id="feedback" class="feedback" role="status" aria-live="polite"></p>
+    <div class="receipt">
+      <h3 class="receipt-title">Receipt</h3>
+      <ol id="receipt-rows" class="receipt-rows"></ol>
+      <p class="receipt-total"><span>Left</span><span id="receipt-left"></span></p>
+    </div>
+    <form id="answer-form" class="answer-form" autocomplete="off" novalidate>
+      <label for="answer-input">Your answer</label>
+      <div class="answer-row">
+        <input id="answer-input" name="answer" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="send" disabled>
+        <button id="enter-btn" class="key key-pink" type="submit" disabled>ENTER</button>
+      </div>
+    </form>
+  </section>
+
+  <section id="screen-end" aria-label="Result" hidden>
+    <h2 id="end-title" class="end-title"></h2>
+    <p id="end-sub" class="end-sub"></p>
+    <div class="receipt">
+      <h3 class="receipt-title">Receipt</h3>
+      <ol id="end-rows" class="receipt-rows"></ol>
+      <p class="receipt-total"><span>Left</span><span id="end-left"></span></p>
+    </div>
+    <button id="again-btn" class="key key-pink" type="button">PLAY AGAIN</button>
+  </section>
+</main>
+
+<footer>
+  <p>LARPATHON, December 2026.</p>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+
+  var TIERS = {
+    1: { label: "PAISA PHOOONK", cost: 400 },
+    2: { label: "THEEK HAI", cost: 250 },
+    3: { label: "SMART", cost: 120 },
+    4: { label: "JUGAAD LEGEND", cost: 40 }
+  };
+  var PANIC_COST = 500;
+  var PANIC_LABEL = "PANIC BUY";
+  var START_CASH = 2000;
+  var TOTAL_DAYS = 7;
+  var READ_MS = 3000;
+  var ANSWER_MS = 25000;
+  var RESULT_MS = 1300;
+  var FILLERS = { a: true, the: true, my: true };
+
+  var el = {
+    start: document.getElementById("screen-start"),
+    play: document.getElementById("screen-play"),
+    end: document.getElementById("screen-end"),
+    startBtn: document.getElementById("start-btn"),
+    retryBtn: document.getElementById("retry-btn"),
+    loadStatus: document.getElementById("load-status"),
+    againBtn: document.getElementById("again-btn"),
+    dayLabel: document.getElementById("day-label"),
+    cashLabel: document.getElementById("cash-label"),
+    timer: document.getElementById("timer"),
+    prompt: document.getElementById("prompt"),
+    feedback: document.getElementById("feedback"),
+    receiptRows: document.getElementById("receipt-rows"),
+    receiptLeft: document.getElementById("receipt-left"),
+    form: document.getElementById("answer-form"),
+    input: document.getElementById("answer-input"),
+    enterBtn: document.getElementById("enter-btn"),
+    endTitle: document.getElementById("end-title"),
+    endSub: document.getElementById("end-sub"),
+    endRows: document.getElementById("end-rows"),
+    endLeft: document.getElementById("end-left")
+  };
+
+  var state = {
+    phase: "start",
+    cash: START_CASH,
+    day: 0,
+    prompts: [],
+    sheets: null,
+    rows: [],
+    current: null,
+    deadline: 0,
+    runId: 0
+  };
+  var advanceTimer = 0;
+
+  function rupees(n) {
+    return "₹" + n.toLocaleString("en-IN");
+  }
+
+  function normalize(text) {
+    var cleaned = String(text).toLowerCase().replace(/['\u2019]/g, "");
+    return cleaned
+      .replace(/[^a-z0-9\s]/g, " ")
+      .split(/\s+/)
+      .filter(function (word) { return word && !FILLERS[word]; });
+  }
+
+  // One edit apart: one insertion, deletion or substitution. Used for words of 5+ letters only.
+  function oneEditApart(a, b) {
+    if (a.length < 5 || b.length < 5) return false;
+    if (Math.abs(a.length - b.length) > 1) return false;
+    var i = 0, j = 0, edits = 0;
+    while (i < a.length && j < b.length) {
+      if (a[i] === b[j]) { i++; j++; continue; }
+      edits++;
+      if (edits > 1) return false;
+      if (a.length > b.length) i++;
+      else if (b.length > a.length) j++;
+      else { i++; j++; }
+    }
+    if (i < a.length || j < b.length) edits++;
+    return edits <= 1;
+  }
+
+  function tokensMatch(typed, alias, allowTypo) {
+    for (var i = 0; i < typed.length; i++) {
+      if (typed[i] === alias[i]) continue;
+      if (!allowTypo || !oneEditApart(typed[i], alias[i])) return false;
+    }
+    return true;
+  }
+
+  // Exact alias first, then edit distance 1 for words of 5+ letters.
+  function findAnswer(prompt, typedText) {
+    var typed = normalize(typedText);
+    if (!typed.length) return null;
+    var pass, a, answer, alias;
+    for (pass = 0; pass < 2; pass++) {
+      for (a = 0; a < prompt.answers.length; a++) {
+        answer = prompt.answers[a];
+        for (var n = 0; n < answer.names.length; n++) {
+          alias = normalize(answer.names[n]);
+          if (alias.length === typed.length && tokensMatch(typed, alias, pass === 1)) {
+            return answer;
+          }
+        }
+      }
+    }
+    return null;
+  }
+
+  function shuffle(list) {
+    var copy = list.slice();
+    for (var i = copy.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = copy[i];
+      copy[i] = copy[j];
+      copy[j] = tmp;
+    }
+    return copy;
+  }
+
+  function showScreen(name) {
+    el.start.hidden = name !== "start";
+    el.play.hidden = name !== "play";
+    el.end.hidden = name !== "end";
+  }
+
+  function renderHud() {
+    el.dayLabel.textContent = "Day " + state.day + " of " + TOTAL_DAYS;
+    el.cashLabel.textContent = rupees(state.cash);
+    el.receiptLeft.textContent = rupees(state.cash) + " left";
+    el.endLeft.textContent = rupees(state.cash) + " left";
+  }
+
+  function renderReceipt(listEl, rows, emptyText) {
+    listEl.textContent = "";
+    if (!rows.length) {
+      var empty = document.createElement("li");
+      empty.className = "receipt-empty";
+      empty.textContent = emptyText;
+      listEl.appendChild(empty);
+      return;
+    }
+    rows.forEach(function (row) {
+      var li = document.createElement("li");
+      var main = document.createElement("span");
+      main.className = "row-main";
+      main.textContent = "Day " + row.day + " · " + row.answer;
+      var stamp = document.createElement("span");
+      stamp.className = "row-stamp";
+      stamp.textContent = row.label;
+      var cost = document.createElement("span");
+      cost.className = "row-cost";
+      cost.textContent = "-" + rupees(row.cost);
+      li.appendChild(main);
+      li.appendChild(stamp);
+      li.appendChild(cost);
+      listEl.appendChild(li);
+    });
+  }
+
+  function renderReceipts() {
+    renderReceipt(el.receiptRows, state.rows, "Nothing printed yet.");
+    renderReceipt(el.endRows, state.rows, "No days played.");
+    renderHud();
+  }
+
+  function setInputEnabled(enabled) {
+    el.input.disabled = !enabled;
+    el.enterBtn.disabled = !enabled;
+  }
+
+  function updateTimer() {
+    var remaining = Math.max(0, state.deadline - Date.now());
+    var seconds = Math.ceil(remaining / 1000);
+    var text = String(seconds);
+    if (el.timer.textContent !== text) el.timer.textContent = text;
+    var urgent = state.phase === "answering" && remaining <= 5000;
+    el.timer.classList.toggle("urgent", urgent);
+    return remaining;
+  }
+
+  function clearAdvance() {
+    if (advanceTimer) {
+      clearTimeout(advanceTimer);
+      advanceTimer = 0;
+    }
+  }
+
+  function beginDay() {
+    state.day++;
+    state.current = state.prompts[state.day - 1];
+    state.phase = "reading";
+    state.deadline = Date.now() + READ_MS;
+    el.prompt.textContent = state.current.prompt;
+    el.feedback.textContent = "Read the problem.";
+    el.input.value = "";
+    setInputEnabled(false);
+    renderReceipts();
+    el.timer.classList.remove("urgent");
+    el.timer.textContent = String(Math.ceil(READ_MS / 1000));
+  }
+
+  function startAnswering() {
+    state.phase = "answering";
+    state.deadline = Date.now() + ANSWER_MS;
+    el.feedback.textContent = "Type your answer and press Enter.";
+    setInputEnabled(true);
+    el.input.focus();
+    updateTimer();
+  }
+
+  function nextDay() {
+    clearAdvance();
+    if (state.cash <= 0) { endGame(false); return; }
+    if (state.day >= TOTAL_DAYS) { endGame(true); return; }
+    beginDay();
+  }
+
+  function finishDay(label, cost, typed, message) {
+    state.phase = "result";
+    state.cash = Math.max(0, state.cash - cost);
+    state.rows.push({
+      day: state.day,
+      label: label,
+      cost: cost,
+      answer: typed
+    });
+    var run = state.runId;
+    el.feedback.textContent = message + " -" + rupees(cost) + ".";
+    el.timer.classList.remove("urgent");
+    setInputEnabled(false);
+    el.input.blur();
+    renderReceipts();
+    clearAdvance();
+    advanceTimer = setTimeout(function () {
+      advanceTimer = 0;
+      if (run !== state.runId) return;
+      nextDay();
+    }, RESULT_MS);
+  }
+
+  function acceptAnswer(answer, typed) {
+    var tier = TIERS[answer.tier];
+    finishDay(tier.label, tier.cost, typed, tier.label + ".");
+  }
+
+  function panicPurchase() {
+    finishDay(PANIC_LABEL, PANIC_COST, "Panic purchase", "Time out. Panic purchase.");
+  }
+
+  function shakeInput() {
+    el.input.classList.remove("shake");
+    void el.input.offsetWidth;
+    el.input.classList.add("shake");
+  }
+
+  function handleSubmit(event) {
+    event.preventDefault();
+    if (state.phase !== "answering") return;
+    var typed = el.input.value.trim();
+    if (!typed) {
+      el.feedback.textContent = "Type an answer first.";
+      el.input.focus();
+      return;
+    }
+    var answer = findAnswer(state.current, typed);
+    if (!answer) {
+      el.feedback.textContent = "Not recognised. Try again.";
+      shakeInput();
+      el.input.focus();
+      return;
+    }
+    acceptAnswer(answer, typed);
+  }
+
+  function tick() {
+    if (state.phase !== "reading" && state.phase !== "answering") return;
+    var remaining = updateTimer();
+    if (remaining > 0) return;
+    if (state.phase === "reading") startAnswering();
+    else if (state.phase === "answering") panicPurchase();
+  }
+
+  function endGame(won) {
+    clearAdvance();
+    state.phase = "end";
+    el.timer.classList.remove("urgent");
+    el.endTitle.textContent = won ? "PAID" : "BROKE";
+    el.endSub.textContent = won
+      ? "You reached payday with " + rupees(state.cash) + " left."
+      : "Payday is still far. You ended with " + rupees(state.cash) + ".";
+    renderReceipts();
+    showScreen("end");
+    el.againBtn.focus();
+  }
+
+  function isSheetList(data) {
+    if (!Array.isArray(data) || !data.length) return false;
+    return data.every(function (sheet) {
+      if (!sheet || typeof sheet.prompt !== "string" || !sheet.prompt.trim()) return false;
+      if (!Array.isArray(sheet.answers) || !sheet.answers.length) return false;
+      return sheet.answers.every(function (answer) {
+        if (!answer || !Array.isArray(answer.names) || !answer.names.length) return false;
+        if (!TIERS[answer.tier]) return false;
+        return answer.names.every(function (name) {
+          return typeof name === "string" && name.trim().length > 0;
+        });
+      });
+    });
+  }
+
+  function setLoadMessage(text, isError) {
+    el.loadStatus.textContent = text;
+    el.loadStatus.classList.toggle("error", !!isError);
+    el.retryBtn.hidden = !isError;
+  }
+
+  function loadAnswers() {
+    state.sheets = null;
+    el.startBtn.disabled = true;
+    setLoadMessage("Loading answers.", false);
+    fetch("answers.json", { cache: "no-store" })
+      .then(function (response) {
+        if (!response.ok) throw new Error("HTTP " + response.status);
+        return response.json();
+      })
+      .then(function (data) {
+        if (!isSheetList(data)) throw new Error("Bad answer file");
+        state.sheets = data;
+        setLoadMessage("", false);
+        el.startBtn.disabled = false;
+      })
+      .catch(function () {
+        setLoadMessage("Could not load answers.json. Open the game with a local web server, like python -m http.server, then try again.", true);
+      });
+  }
+
+  function startGame() {
+    if (!state.sheets) return;
+    clearAdvance();
+    state.runId++;
+    state.cash = START_CASH;
+    state.day = 0;
+    state.rows = [];
+    state.current = null;
+    state.prompts = shuffle(state.sheets).slice(0, TOTAL_DAYS);
+    showScreen("play");
+    beginDay();
+  }
+
+  el.startBtn.addEventListener("click", startGame);
+  el.againBtn.addEventListener("click", startGame);
+  el.retryBtn.addEventListener("click", loadAnswers);
+  el.form.addEventListener("submit", handleSubmit);
+
+  showScreen("start");
+  renderReceipts();
+  loadAnswers();
+  setInterval(tick, 100);
+})();
+</script>
+</body>
+</html>
